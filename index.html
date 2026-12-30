@@ -72,10 +72,18 @@ header p{margin:0 auto 28px;max-width:420px;font-weight:600}
 .barra button:disabled{opacity:.35}
 #folha{flex:1;overflow:auto;text-align:center}
 #pag{width:100%;max-width:900px;height:auto}
+#aval{max-width:520px;margin:0 auto;padding:28px 16px 40px}
+#aval[hidden]{display:none}
+#aval h3{font-size:2.2rem;color:var(--pulso)}
+.notas{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.notas button{font:800 1.1rem Barlow,sans-serif;padding:12px 0;background:var(--card);color:var(--tx);border:2px solid var(--pulso);cursor:pointer}
+.notas button[aria-pressed="true"]{background:var(--pulso);color:#000}
 </style>
 <div id="leitor" hidden role="dialog" aria-label="Leitor de quadrinhos">
 <div class="barra"><strong>Pulso</strong><span id="num"></span><button id="fechar" type="button">Fechar</button></div>
-<div id="folha"><img id="pag" alt=""></div>
+<div id="folha"><img id="pag" alt="">
+<div id="aval" hidden><h3>Avalie o quadrinho do Pulso</h3><p>De 0 a 10, quanto você gostou da história?</p><div class="notas" id="notas"></div><p id="obrigado" aria-live="polite"></p></div>
+</div>
 <div class="barra"><button id="ant" type="button">Anterior</button><button id="prox" type="button">Próxima</button></div>
 </div>
 
@@ -92,10 +100,24 @@ function mostrar(i) {
   $("num").textContent = n ? "Página " + n + " de " + (TOTAL - 1) : "Capa";
   $("ant").disabled = n === 0;
   $("prox").disabled = n === TOTAL - 1;
+  $("aval").hidden = n !== TOTAL - 1;
   $("folha").scrollTop = 0;
   if (n < TOTAL - 1) new Image().src = src(n + 1);
   try { localStorage.setItem("pulso", n); } catch (e) {}
 }
+function marcar(v) {
+  [...$("notas").children].forEach((b, i) => b.setAttribute("aria-pressed", i === v));
+  $("obrigado").textContent = v === null ? "" : "Sua nota: " + v + "/10. Obrigado por ler!";
+}
+for (let i = 0; i <= 10; i++) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = i;
+  b.onclick = () => { marcar(i); try { localStorage.setItem("pulso-nota", i); } catch (e) {} };
+  $("notas").appendChild(b);
+}
+let salva = null;
+try { salva = localStorage.getItem("pulso-nota"); } catch (e) {}
+marcar(salva === null ? null : +salva);
 function abrir(v) { $("leitor").hidden = !v; document.body.style.overflow = v ? "hidden" : ""; if (v) mostrar(n); }
 $("ler").onclick = () => abrir(true);
 $("fechar").onclick = () => abrir(false);
